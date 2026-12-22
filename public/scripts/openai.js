@@ -313,6 +313,11 @@ export const settingsToUpdate = {
     top_a: ['#top_a_openai', 'top_a_openai', false, false],
     min_p: ['#min_p_openai', 'min_p_openai', false, false],
     repetition_penalty: ['#repetition_penalty_openai', 'repetition_penalty_openai', false, false],
+    dry_multiplier: ['#dry_multiplier_openai', 'dry_multiplier_openai', false, false],
+    dry_base: ['#dry_base_openai', 'dry_base_openai', false, false],
+    dry_allowed_length: ['#dry_allowed_length_openai', 'dry_allowed_length_openai', false, false],
+    dry_penalty_last_n: ['#dry_penalty_last_n_openai', 'dry_penalty_last_n_openai', false, false],
+    dry_sequence_breakers: ['#dry_sequence_breakers_openai', 'dry_sequence_breakers_openai', false, false],
     max_context_unlocked: ['#oai_max_context_unlocked', 'max_context_unlocked', true, false],
     group_models: ['#cc_group_models', 'group_models', true, true],
     sort_models: ['#cc_sort_models', 'sort_models', false, true],
@@ -420,6 +425,11 @@ const default_settings = {
     min_p_openai: 0,
     top_a_openai: 0,
     repetition_penalty_openai: 1,
+    dry_multiplier_openai: 0,
+    dry_base_openai: 1.75,
+    dry_allowed_length_openai: 2,
+    dry_penalty_last_n_openai: 0,
+    dry_sequence_breakers_openai: '["\\n", ":", "\\"", "*"]',
     stream_openai: false,
     openai_max_context: max_4k,
     openai_max_tokens: 300,
@@ -2963,6 +2973,27 @@ export async function createGenerationParameters(settings, model, type, messages
         generate_data.custom_exclude_body = substituteParams(settings.custom_exclude_body);
         generate_data.custom_include_headers = substituteParams(settings.custom_include_headers);
         generate_data.custom_auth = getCustomAuth(settings);
+        if (Number(settings.dry_multiplier_openai) > 0) {
+            generate_data.dry_multiplier = Number(settings.dry_multiplier_openai);
+            generate_data.dry_base = Number(settings.dry_base_openai);
+            generate_data.dry_allowed_length = Number(settings.dry_allowed_length_openai);
+            generate_data.dry_penalty_last_n = Number(settings.dry_penalty_last_n_openai);
+            let drySequenceBreakers;
+            try {
+                const parsed = JSON.parse(settings.dry_sequence_breakers_openai);
+                if (!Array.isArray(parsed)) {
+                    throw new Error('Not an array');
+                }
+                drySequenceBreakers = parsed.map(item => typeof item === 'string' ? substituteParams(item) : item);
+            } catch {
+                if (typeof settings.dry_sequence_breakers_openai === 'string') {
+                    drySequenceBreakers = settings.dry_sequence_breakers_openai.split(',').map(item => substituteParams(item));
+                }
+            }
+            if (drySequenceBreakers !== undefined) {
+                generate_data.dry_sequence_breakers = drySequenceBreakers;
+            }
+        }
     } else {
         // Every other source: the user's own request fields, applied last on the server
         const additionalParameters = getAdditionalParameters(settings);
@@ -7473,6 +7504,35 @@ export function initOpenAI() {
     $('#repetition_penalty_openai').on('input', function () {
         oai_settings.repetition_penalty_openai = Number($(this).val());
         $('#repetition_penalty_counter_openai').val(Number($(this).val()));
+        saveSettingsDebounced();
+    });
+
+    $('#dry_multiplier_openai').on('input', function () {
+        oai_settings.dry_multiplier_openai = Number($(this).val());
+        $('#dry_multiplier_counter_openai').val(Number($(this).val()).toFixed(2));
+        saveSettingsDebounced();
+    });
+
+    $('#dry_base_openai').on('input', function () {
+        oai_settings.dry_base_openai = Number($(this).val());
+        $('#dry_base_counter_openai').val(Number($(this).val()).toFixed(2));
+        saveSettingsDebounced();
+    });
+
+    $('#dry_allowed_length_openai').on('input', function () {
+        oai_settings.dry_allowed_length_openai = Number($(this).val());
+        $('#dry_allowed_length_counter_openai').val(Number($(this).val()).toFixed(0));
+        saveSettingsDebounced();
+    });
+
+    $('#dry_penalty_last_n_openai').on('input', function () {
+        oai_settings.dry_penalty_last_n_openai = Number($(this).val());
+        $('#dry_penalty_last_n_counter_openai').val(Number($(this).val()).toFixed(0));
+        saveSettingsDebounced();
+    });
+
+    $('#dry_sequence_breakers_openai').on('input', function () {
+        oai_settings.dry_sequence_breakers_openai = String($(this).val());
         saveSettingsDebounced();
     });
 

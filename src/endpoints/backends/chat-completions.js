@@ -2456,6 +2456,26 @@ router.post('/generate', async function (request, response) {
                 bodyParams.logprobs = true;
             }
 
+            if (request.body.dry_multiplier !== undefined) {
+                bodyParams['dry_multiplier'] = request.body.dry_multiplier;
+            }
+
+            if (request.body.dry_base !== undefined) {
+                bodyParams['dry_base'] = request.body.dry_base;
+            }
+
+            if (request.body.dry_allowed_length !== undefined) {
+                bodyParams['dry_allowed_length'] = request.body.dry_allowed_length;
+            }
+
+            if (request.body.dry_penalty_last_n !== undefined) {
+                bodyParams['dry_penalty_last_n'] = request.body.dry_penalty_last_n;
+            }
+
+            if (request.body.dry_sequence_breakers !== undefined) {
+                bodyParams['dry_sequence_breakers'] = request.body.dry_sequence_breakers;
+            }
+
             mergeObjectWithYaml(headers, request.body.custom_include_headers);
             addClientNameHeaders(headers);
             embedOpenRouterMedia(request.body.messages, { audio: true, video: false });
